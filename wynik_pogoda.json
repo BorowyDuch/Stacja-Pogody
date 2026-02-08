@@ -58,11 +58,11 @@
     },
     {
       "city": "Lublin",
-      "temp": -1
+      "temp": 0
     },
     {
       "city": "Łódź",
-      "temp": -1
+      "temp": -2
     },
     {
       "city": "Olsztyn",
@@ -98,7 +98,7 @@
     },
     {
       "city": "Zielona Góra",
-      "temp": 1
+      "temp": 0
     }
   ]
 }

@@ -4,9 +4,9 @@
     "feels_like": -5.43,
     "temp_min": -1.18,
     "temp_max": -1.18,
-    "pressure": 1010,
+    "pressure": 1011,
     "humidity": 100,
-    "sea_level": 1010,
+    "sea_level": 1011,
     "grnd_level": 983
   },
   "weather": [
@@ -90,7 +90,7 @@
     },
     {
       "city": "Warszawa",
-      "temp": -1
+      "temp": 0
     },
     {
       "city": "Wrocław",

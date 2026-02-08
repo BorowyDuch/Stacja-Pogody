@@ -82,7 +82,7 @@
     },
     {
       "city": "Szczecin",
-      "temp": 1
+      "temp": 0
     },
     {
       "city": "Toruń",
@@ -98,7 +98,7 @@
     },
     {
       "city": "Zielona Góra",
-      "temp": 0
+      "temp": 1
     }
   ]
 }

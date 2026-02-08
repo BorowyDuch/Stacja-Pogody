@@ -1,9 +1,9 @@
 {
   "main": {
-    "temp": -1.18,
-    "feels_like": -5.43,
-    "temp_min": -1.18,
-    "temp_max": -1.18,
+    "temp": -0.18,
+    "feels_like": -3.31,
+    "temp_min": -0.18,
+    "temp_max": -0.18,
     "pressure": 1011,
     "humidity": 100,
     "sea_level": 1011,
@@ -11,15 +11,15 @@
   },
   "weather": [
     {
-      "id": 701,
-      "main": "Mist",
-      "description": "zamglenia",
-      "icon": "50d"
+      "id": 804,
+      "main": "Clouds",
+      "description": "zachmurzenie duże",
+      "icon": "04d"
     }
   ],
   "wind": {
-    "speed": 3.6,
-    "deg": 60
+    "speed": 2.57,
+    "deg": 70
   },
   "sys": {
     "type": 1,
@@ -58,7 +58,7 @@
     },
     {
       "city": "Lublin",
-      "temp": 0
+      "temp": -1
     },
     {
       "city": "Łódź",
@@ -78,7 +78,7 @@
     },
     {
       "city": "Rzeszów",
-      "temp": -1
+      "temp": 0
     },
     {
       "city": "Szczecin",
@@ -90,7 +90,7 @@
     },
     {
       "city": "Warszawa",
-      "temp": 0
+      "temp": -1
     },
     {
       "city": "Wrocław",

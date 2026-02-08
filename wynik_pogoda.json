@@ -50,7 +50,7 @@
     },
     {
       "city": "Kielce",
-      "temp": 0
+      "temp": -1
     },
     {
       "city": "Kraków",
@@ -90,7 +90,7 @@
     },
     {
       "city": "Warszawa",
-      "temp": -1
+      "temp": 0
     },
     {
       "city": "Wrocław",

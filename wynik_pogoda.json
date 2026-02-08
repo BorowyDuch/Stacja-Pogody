@@ -4,17 +4,17 @@
     "feels_like": -3.8,
     "temp_min": -0.18,
     "temp_max": -0.18,
-    "pressure": 1011,
+    "pressure": 1012,
     "humidity": 86,
-    "sea_level": 1011,
+    "sea_level": 1012,
     "grnd_level": 984
   },
   "weather": [
     {
-      "id": 804,
-      "main": "Clouds",
-      "description": "zachmurzenie duże",
-      "icon": "04d"
+      "id": 600,
+      "main": "Snow",
+      "description": "słabe opady śniegu",
+      "icon": "13d"
     }
   ],
   "wind": {
@@ -34,7 +34,7 @@
   "woj": [
     {
       "city": "Białystok",
-      "temp": -2
+      "temp": -3
     },
     {
       "city": "Bydgoszcz",
@@ -94,7 +94,7 @@
     },
     {
       "city": "Wrocław",
-      "temp": 2
+      "temp": 1
     },
     {
       "city": "Zielona Góra",

@@ -5,7 +5,7 @@
     "temp_min": -0.18,
     "temp_max": -0.18,
     "pressure": 1011,
-    "humidity": 93,
+    "humidity": 86,
     "sea_level": 1011,
     "grnd_level": 984
   },
@@ -19,7 +19,7 @@
   ],
   "wind": {
     "speed": 3.09,
-    "deg": 80
+    "deg": 70
   },
   "sys": {
     "type": 1,
@@ -58,11 +58,11 @@
     },
     {
       "city": "Lublin",
-      "temp": 0
+      "temp": -1
     },
     {
       "city": "Łódź",
-      "temp": -1
+      "temp": -2
     },
     {
       "city": "Olsztyn",
@@ -94,7 +94,7 @@
     },
     {
       "city": "Wrocław",
-      "temp": 1
+      "temp": 2
     },
     {
       "city": "Zielona Góra",

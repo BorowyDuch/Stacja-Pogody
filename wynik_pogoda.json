@@ -1,7 +1,7 @@
 {
   "main": {
     "temp": -0.18,
-    "feels_like": -4.21,
+    "feels_like": -3.8,
     "temp_min": -0.18,
     "temp_max": -0.18,
     "pressure": 1011,
@@ -18,7 +18,7 @@
     }
   ],
   "wind": {
-    "speed": 3.6,
+    "speed": 3.09,
     "deg": 80
   },
   "sys": {
@@ -62,7 +62,7 @@
     },
     {
       "city": "Łódź",
-      "temp": -2
+      "temp": -1
     },
     {
       "city": "Olsztyn",
@@ -70,7 +70,7 @@
     },
     {
       "city": "Opole",
-      "temp": 0
+      "temp": 1
     },
     {
       "city": "Poznań",

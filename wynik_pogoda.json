@@ -1,7 +1,7 @@
 {
   "main": {
     "temp": -0.18,
-    "feels_like": -2.74,
+    "feels_like": -4.21,
     "temp_min": -0.18,
     "temp_max": -0.18,
     "pressure": 1011,
@@ -18,8 +18,8 @@
     }
   ],
   "wind": {
-    "speed": 2.06,
-    "deg": 70
+    "speed": 3.6,
+    "deg": 90
   },
   "sys": {
     "type": 1,

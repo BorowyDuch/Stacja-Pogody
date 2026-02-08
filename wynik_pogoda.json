@@ -19,7 +19,7 @@
   ],
   "wind": {
     "speed": 3.6,
-    "deg": 90
+    "deg": 80
   },
   "sys": {
     "type": 1,
@@ -74,7 +74,7 @@
     },
     {
       "city": "Poznań",
-      "temp": -1
+      "temp": 0
     },
     {
       "city": "Rzeszów",

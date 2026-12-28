@@ -1,19 +1,44 @@
 * { box-sizing: border-box; }
 
+/* Zarejestrowane kolory pozwalają płynnie przechodzić między tłami. */
+@property --tlo-gora { syntax: "<color>"; inherits: true; initial-value: #0f172a; }
+@property --tlo-dol { syntax: "<color>"; inherits: true; initial-value: #0f172a; }
+
+html { background: #0f172a; }
 body {
-    background: #0f172a;
+    transition: --tlo-gora 1.5s, --tlo-dol 1.5s;
     color: #f8fafc;
     font-family: 'Segoe UI', system-ui, sans-serif;
     margin: 0;
     padding: 16px;
 }
 
+/* Tło zależy od pogody w Widełce, atrybuty ustawia script.js. */
+body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(var(--tlo-gora, #0f172a), var(--tlo-dol, #0f172a));
+}
+body[data-pogoda="pogodnie"] { --tlo-gora: #1d74c4; --tlo-dol: #7cc0ee; }
+body[data-pogoda="chmury"] { --tlo-gora: #56687d; --tlo-dol: #8fa1b3; }
+body[data-pogoda="mgla"] { --tlo-gora: #7d868c; --tlo-dol: #b3b8ba; }
+body[data-pogoda="deszcz"] { --tlo-gora: #2b4560; --tlo-dol: #56809c; }
+body[data-pogoda="snieg"] { --tlo-gora: #7f9dbb; --tlo-dol: #d3e2ef; }
+body[data-pogoda="burza"] { --tlo-gora: #2a2146; --tlo-dol: #66568c; }
+body[data-pora="noc"][data-pogoda="pogodnie"] { --tlo-gora: #050b24; --tlo-dol: #1f3a75; }
+body[data-pora="noc"][data-pogoda="chmury"] { --tlo-gora: #10161f; --tlo-dol: #364250; }
+body[data-pora="noc"][data-pogoda="mgla"] { --tlo-gora: #1f2427; --tlo-dol: #4c5356; }
+body[data-pora="noc"][data-pogoda="deszcz"] { --tlo-gora: #07131f; --tlo-dol: #1f4257; }
+body[data-pora="noc"][data-pogoda="snieg"] { --tlo-gora: #1b2a40; --tlo-dol: #5c7390; }
+body[data-pora="noc"][data-pogoda="burza"] { --tlo-gora: #0d0819; --tlo-dol: #3b2a5e; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+
 main { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
+.kolumna { display: grid; gap: 16px; min-width: 0; }
 
 @media (min-width: 860px) {
     main { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
-    #main-card { grid-row: span 5; }
-    #rekordy-karta, #rekordy-karta ~ .card { grid-column: 1 / -1; }
+    .kolumna { grid-row: span 4; }
+    #miasta-karta { grid-column: 1 / -1; }
     footer { grid-column: 1 / -1; }
 }
 
@@ -121,6 +146,6 @@ summary { cursor: pointer; color: #cbd5e1; padding: 6px 0; }
 .miejsce-teraz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 10px 0; }
 .miejsce-teraz .duza { font-size: 2.6rem; line-height: 1.2; font-weight: bold; }
 
-footer { color: #cbd5e1; font-size: 0.85rem; text-align: center; padding: 8px; }
+footer { color: #cbd5e1; background: #1e293b; border-radius: 16px; font-size: 0.85rem; text-align: center; padding: 12px; }
 footer a { color: #4ade80; }
 :focus-visible { outline: 2px solid #4ade80; outline-offset: 2px; }

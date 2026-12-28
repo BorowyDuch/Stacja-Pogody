@@ -44,8 +44,8 @@ const format = (ms, opcje) => new Intl.DateTimeFormat("pl-PL", { timeZone: STREF
 const godzina = s => format(s * 1000, { hour: "2-digit", minute: "2-digit" });
 const dataISO = ms => new Intl.DateTimeFormat("en-CA", { timeZone: STREFA, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
 
-async function pobierz(url) {
-    const r = await fetch(url);
+async function pobierz(url, signal) {
+    const r = await fetch(url, { signal });
     if (!r.ok) throw new Error(`${r.status} dla ${url}`);
     return r.json();
 }
@@ -144,9 +144,27 @@ function policzAlerty(d) {
 const KIERUNKI = ["północny", "północno-wschodni", "wschodni", "południowo-wschodni", "południowy", "południowo-zachodni", "zachodni", "północno-zachodni"];
 let pogoda = null, zakres = "48h", bladPogody = false;
 
+const indeksDzis = d => Math.max(0, d.time.findIndex(t => dataISO(t * 1000) === dataISO(Date.now())));
+
+// Wiersze tabeli z prognozą na 7 dni, wspólne dla Widełki i wyszukanej miejscowości.
+function wierszeDni(d) {
+    const dzis = indeksDzis(d);
+    return d.time.slice(dzis, dzis + 7).map((t, n) => {
+        const i = dzis + n, w = nowy("tr");
+        const ikona = nowy("td", "ikona", ikonaKodu(d.weather_code[i], true));
+        ikona.title = opisKodu(d.weather_code[i]);
+        ikona.setAttribute("aria-label", ikona.title);
+        const dzien = dataISO(t * 1000) === dataISO(Date.now()) ? "Dziś"
+            : format(t * 1000, { weekday: "short", day: "numeric", month: "numeric" });
+        w.append(nowy("td", "", dzien), ikona, nowy("td", "przyg", dzies(d.precipitation_sum[i]) + " mm"),
+            nowy("td", "przyg", calk(d.temperature_2m_min[i]) + "°"), nowy("td", "mocne", calk(d.temperature_2m_max[i]) + "°"));
+        return w;
+    });
+}
+
 function rysujPogode() {
     const { current: c, hourly: h, daily: d } = pogoda;
-    const dzis = Math.max(0, d.time.findIndex(t => dataISO(t * 1000) === dataISO(Date.now())));
+    const dzis = indeksDzis(d);
 
     ustaw("temp-akt", calk(c.temperature_2m));
     ustaw("pogoda-opis", opisKodu(c.weather_code));
@@ -170,16 +188,7 @@ function rysujPogode() {
         return k;
     }));
 
-    el("dni").replaceChildren(...d.time.slice(dzis, dzis + 7).map((t, n) => {
-        const i = dzis + n, w = nowy("tr");
-        const ikona = nowy("td", "ikona", ikonaKodu(d.weather_code[i], true));
-        ikona.title = opisKodu(d.weather_code[i]);
-        ikona.setAttribute("aria-label", ikona.title);
-        w.append(nowy("td", "", n === 0 ? "Dziś" : format(t * 1000, { weekday: "short", day: "numeric", month: "numeric" })),
-            ikona, nowy("td", "przyg", dzies(d.precipitation_sum[i]) + " mm"),
-            nowy("td", "przyg", calk(d.temperature_2m_min[i]) + "°"), nowy("td", "mocne", calk(d.temperature_2m_max[i]) + "°"));
-        return w;
-    }));
+    el("dni").replaceChildren(...wierszeDni(d));
     rysujWykres();
     wiekDanych();
 }
@@ -239,6 +248,160 @@ async function pobierzDodatek(klucz, url, rysuj) {
         zapisz(klucz, dane);
     } catch (e) { console.error(klucz + ":", e); }
 }
+
+// --- WYSZUKIWARKA MIEJSCOWOŚCI ---
+// Open-Meteo podpowiada po początku nazwy i bez polskich znaków, ale nie zna wszystkich wsi.
+// Rejestr GUGiK zna też najmniejsze, ale wymaga pełnej nazwy. Dlatego pytamy oba źródła.
+const uprosc = s => (s || "").toLowerCase().replace(/ł/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\s-]+/g, " ").trim();
+
+function odlegloscKm(a, b) {
+    const dy = (a.lat - b.lat) * 111.2;
+    const dx = (a.lon - b.lon) * 111.2 * Math.cos((a.lat + b.lat) / 2 * Math.PI / 180);
+    return Math.hypot(dx, dy);
+}
+
+function noweMiejsce(nazwa, gmina, powiat, woj, lat, lon) {
+    powiat = (powiat || "").replace(/^powiat (miasto )?/i, "");
+    woj = (woj || "").replace(/^województwo /i, "").toLowerCase();
+    // Miasto na prawach powiatu nie potrzebuje powtarzania własnej nazwy.
+    const opis = [gmina && gmina !== nazwa && "gmina " + gmina, powiat && powiat !== nazwa && "powiat " + powiat, woj && "woj. " + woj];
+    return { nazwa, opis: opis.filter(Boolean).join(", "), lat: Number(lat), lon: Number(lon) };
+}
+
+async function szukajOpenMeteo(nazwa, signal) {
+    const d = await pobierz("https://geocoding-api.open-meteo.com/v1/search?count=100&language=pl&countryCode=PL&name=" + encodeURIComponent(nazwa), signal);
+    // Kody PPL* to miejscowości. Pomijamy lotniska, rzeki, góry itp.
+    return (d.results || []).filter(m => /^PPL/.test(m.feature_code))
+        .map(m => noweMiejsce(m.name, m.admin3, m.admin2, m.admin1, m.latitude, m.longitude));
+}
+
+async function szukajGugik(nazwa, signal) {
+    const d = await pobierz("https://services.gugik.gov.pl/uug/?request=GetAddress&srid=4326&address=" + encodeURIComponent(nazwa), signal);
+    if (d.type !== "city") return [];
+    return Object.values(d.results || {}).map(m => noweMiejsce(m.city, m.commune, m.county, m.voivodeship, m.y, m.x));
+}
+
+function polaczWyniki(listy, nazwa, region) {
+    const wynik = [], szukana = uprosc(nazwa), widelka = { lat: LAT, lon: LON };
+    for (const m of listy.flat()) {
+        if (!Number.isFinite(m.lat) || !Number.isFinite(m.lon)) continue;
+        if (region && !uprosc(m.opis).includes(uprosc(region))) continue;
+        // Źródła podają nieco inne współrzędne tej samej miejscowości.
+        if (!wynik.some(w => uprosc(w.nazwa) === uprosc(m.nazwa) && odlegloscKm(w, m) < 4)) wynik.push(m);
+    }
+    // Najpierw pełna zgodność nazwy, od najbliższej Widełki. Reszta w kolejności ze źródła.
+    const pelne = wynik.filter(m => uprosc(m.nazwa) === szukana).sort((a, b) => odlegloscKm(a, widelka) - odlegloscKm(b, widelka));
+    return [...pelne, ...wynik.filter(m => uprosc(m.nazwa) !== szukana)];
+}
+
+let szukanie = null, opoznienie = 0;
+
+function przerwijSzukanie() {
+    clearTimeout(opoznienie);
+    if (szukanie) szukanie.abort();
+    szukanie = null;
+}
+
+async function szukaj() {
+    przerwijSzukanie();
+    const [nazwa, region] = el("szukaj").value.split(",").map(s => s.trim());
+    if (nazwa.length < 2) {
+        el("szukaj-wyniki").replaceChildren();
+        ustaw("szukaj-info", "Wpisz co najmniej 2 litery nazwy.");
+        return;
+    }
+    const to = szukanie = new AbortController();
+    const limit = setTimeout(() => to.abort(), 10000);
+    ustaw("szukaj-info", "Szukam...");
+    const odp = await Promise.allSettled([szukajOpenMeteo(nazwa, to.signal), szukajGugik(nazwa, to.signal)]);
+    clearTimeout(limit);
+    if (szukanie !== to) return; // w międzyczasie zaczęto nowe wyszukiwanie
+    szukanie = null;
+
+    odp.filter(o => o.status === "rejected").forEach(o => console.error("Wyszukiwarka:", o.reason));
+    const lista = polaczWyniki(odp.filter(o => o.status === "fulfilled").map(o => o.value), nazwa, region);
+    el("szukaj-wyniki").replaceChildren(...lista.map(m => {
+        const b = nowy("button");
+        b.type = "button";
+        b.append(nowy("div", "mocne", m.nazwa), nowy("div", "przyg", m.opis));
+        b.addEventListener("click", () => wybierzMiejsce(m));
+        return b;
+    }));
+    if (lista.length) ustaw("szukaj-info", `Znaleziono: ${lista.length}.` + (lista.length > 5 ? " Listę zawęzisz po przecinku, np. „Wola, dębicki”." : ""));
+    else if (odp.some(o => o.status === "rejected")) ustaw("szukaj-info", "⚠️ Wyszukiwanie nie powiodło się. Spróbuj ponownie za chwilę.");
+    else ustaw("szukaj-info", "Nic nie znaleziono. Wpisz pełną nazwę z polskimi znakami.");
+}
+
+// --- POGODA W WYBRANEJ MIEJSCOWOŚCI ---
+let miejsce = null; // { nazwa, opis, lat, lon, dane }
+
+function wybierzMiejsce(m) {
+    przerwijSzukanie();
+    miejsce = { ...m, dane: null };
+    zapisz("miejsce", miejsce);
+    el("szukaj").value = "";
+    el("szukaj-wyniki").replaceChildren();
+    ustaw("szukaj-info", "");
+    rysujMiejsce();
+    pobierzMiejsce();
+}
+
+function rysujMiejsce(blad) {
+    el("miejsce").hidden = !miejsce;
+    if (!miejsce) return;
+    ustaw("miejsce-nazwa", miejsce.nazwa);
+    ustaw("miejsce-opis", miejsce.opis);
+    const dane = miejsce.dane;
+    if (!dane) {
+        el("miejsce-dane").replaceChildren();
+        ustaw("miejsce-stan", blad ? "⚠️ Nie udało się pobrać pogody. Kolejna próba za kilka minut." : "Ładowanie...");
+        return;
+    }
+    const c = dane.current, teraz = nowy("div", "miejsce-teraz"), opis = nowy("div"), tabela = nowy("table", "tabela");
+    const ikona = nowy("span", "duza", ikonaKodu(c.weather_code, c.is_day));
+    ikona.setAttribute("aria-hidden", "true");
+    opis.append(nowy("div", "desc", opisKodu(c.weather_code)), nowy("div", "przyg", `Odczuwalna ${calk(c.apparent_temperature)}°C`));
+    teraz.append(ikona, nowy("span", "duza", calk(c.temperature_2m) + "°C"), opis);
+    const glowa = nowy("tr");
+    glowa.append(...["Dzień", "Pogoda", "Opady", "Min", "Maks"].map(t => nowy("th", "", t)));
+    tabela.append(glowa, ...wierszeDni(dane.daily));
+    el("miejsce-dane").replaceChildren(teraz,
+        nowy("div", "przyg", `💨 ${dzies(c.wind_speed_10m)} m/s, porywy ${dzies(c.wind_gusts_10m)} m/s · 💧 ${calk(c.relative_humidity_2m)}% · 🧭 ${calk(c.pressure_msl)} hPa`),
+        tabela);
+    const stare = blad || Date.now() / 1000 - c.time > STARE_PO_MIN * 60;
+    ustaw("miejsce-stan", (stare ? "⚠️ Dane mogą być nieaktualne. Stan na " : "Stan na ") +
+        format(c.time * 1000, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }));
+}
+
+async function pobierzMiejsce() {
+    const m = miejsce;
+    if (!m) return;
+    try {
+        const dane = await pobierz(`https://api.open-meteo.com/v1/forecast?latitude=${m.lat}&longitude=${m.lon}` +
+            "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,pressure_msl,wind_speed_10m,wind_gusts_10m" +
+            "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&wind_speed_unit=ms&forecast_days=7" + WSPOLNE);
+        if (miejsce !== m) return; // wybrano już inną miejscowość
+        m.dane = dane;
+        zapisz("miejsce", m);
+        rysujMiejsce();
+    } catch (e) {
+        console.error("Miejscowość:", e);
+        if (miejsce === m) rysujMiejsce(true);
+    }
+}
+
+el("szukaj").addEventListener("input", () => {
+    przerwijSzukanie();
+    if (el("szukaj").value.trim().length >= 2) opoznienie = setTimeout(szukaj, 400);
+    else { el("szukaj-wyniki").replaceChildren(); ustaw("szukaj-info", ""); }
+});
+el("szukaj-form").addEventListener("submit", e => { e.preventDefault(); szukaj(); });
+el("miejsce-zamknij").addEventListener("click", () => {
+    miejsce = null;
+    zapisz("miejsce", null);
+    rysujMiejsce();
+    el("szukaj").focus();
+});
 
 // --- REKORDY (historia.json uzupełniana raz dziennie przez GitHub Actions) ---
 function rysujRekordy(historia) {
@@ -397,6 +560,7 @@ function odswiez() {
     pobierzPogode();
     pobierzDodatek("powietrze", URL_POWIETRZE, rysujPowietrze);
     pobierzDodatek("miasta", URL_MIASTA, rysujMiasta);
+    pobierzMiejsce();
 }
 
 function zPamieci(klucz, rysuj) {
@@ -409,6 +573,7 @@ setInterval(zegar, 1000);
 zPamieci("pogoda", d => { pogoda = d; rysujPogode(); });
 zPamieci("powietrze", rysujPowietrze);
 zPamieci("miasta", rysujMiasta);
+zPamieci("miejsce", m => { miejsce = m; rysujMiejsce(); });
 odswiez();
 setInterval(odswiez, ODSWIEZANIE_MS);
 setInterval(wiekDanych, 60000);

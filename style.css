@@ -12,7 +12,7 @@ main { max-width: 1100px; margin: 0 auto; display: grid; gap: 16px; }
 
 @media (min-width: 860px) {
     main { grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
-    #main-card { grid-row: span 4; }
+    #main-card { grid-row: span 5; }
     #rekordy-karta, #rekordy-karta ~ .card { grid-column: 1 / -1; }
     footer { grid-column: 1 / -1; }
 }
@@ -93,6 +93,33 @@ summary { cursor: pointer; color: #cbd5e1; padding: 6px 0; }
 
 .miasta { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 20px; }
 .miasto { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.08); white-space: nowrap; }
+
+.szukaj { display: flex; gap: 8px; }
+.szukaj input {
+    flex: 1; min-width: 0; font: inherit; min-height: 44px; color: #f8fafc; background: #0f172a;
+    border: 1px solid #64748b; border-radius: 10px; padding: 6px 12px;
+}
+.szukaj input::placeholder { color: #94a3b8; }
+.szukaj button {
+    font: inherit; font-weight: bold; min-height: 44px; color: #0f172a; cursor: pointer;
+    background: #4ade80; border: 0; border-radius: 10px; padding: 6px 16px;
+}
+.wyniki { max-height: 300px; overflow-y: auto; margin-top: 8px; }
+.wyniki button {
+    display: block; width: 100%; font: inherit; text-align: left; color: #f8fafc; cursor: pointer;
+    background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,0.08); padding: 10px 8px;
+}
+.wyniki button:hover { background: rgba(255,255,255,0.08); }
+.wyniki button:focus-visible { outline-offset: -2px; }
+.miejsce { margin-top: 16px; }
+.miejsce-glowa { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.miejsce h3 { margin: 0; font-size: 1.2rem; }
+.miejsce-glowa button {
+    flex: 0 0 40px; height: 40px; font: inherit; color: #f8fafc; cursor: pointer;
+    background: none; border: 1px solid #64748b; border-radius: 10px;
+}
+.miejsce-teraz { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 10px 0; }
+.miejsce-teraz .duza { font-size: 2.6rem; line-height: 1.2; font-weight: bold; }
 
 footer { color: #cbd5e1; font-size: 0.85rem; text-align: center; padding: 8px; }
 footer a { color: #4ade80; }

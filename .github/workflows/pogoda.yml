@@ -1,34 +1,33 @@
-name: Aktualizacja Pogody Widełka
+name: Archiwum pogody Widełka
 
 on:
   schedule:
-    - cron: '*/15 * * * *' # Uruchamiaj co 15 minut
+    - cron: '17 3 * * *' # Raz dziennie, 3:17 UTC
   workflow_dispatch: # Pozwala uruchomić ręcznie przyciskiem
 
+permissions:
+  contents: write
+
+concurrency:
+  group: archiwum
+  cancel-in-progress: false
+
 jobs:
-  build:
+  archiwum:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Pobranie kodu
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
-      - name: Ustawienie Pythona
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.9'
+      - name: Dopisanie zakończonych dni
+        run: python3 pogoda.py
 
-      - name: Instalacja bibliotek
-        run: pip install requests GitPython
-
-      - name: Uruchomienie skryptu
-        env:
-          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
-        run: python pogoda.py
-
-      - name: Wysłanie wyników na GitHub
+      - name: Zapis w repozytorium
         run: |
-          git config --global user.name "GitHub Action"
-          git config --global user.email "action@github.com"
-          git add wynik_pogoda.json historia.json
-          git commit -m "Automatyczna aktualizacja [GitHub Action]" || exit 0
+          git add historia.json
+          if git diff --cached --quiet; then echo "Bez zmian"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Archiwum pogody"
+          git pull --rebase
           git push

@@ -1,66 +1,59 @@
-import requests
-import time
-import os
+"""Dopisuje zakończone dni do historia.json (archiwum i rekordy na stronie).
+
+Uruchamiane raz dziennie przez GitHub Actions. Nie wymaga klucza API ani
+dodatkowych bibliotek. Każde uruchomienie uzupełnia luki z ostatnich 92 dni.
+"""
 import json
-from datetime import datetime
-from git import Repo
+import time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
-# --- KONFIGURACJA ---
-PATH_OF_GIT_REPO = r'.' 
-API_KEY = "4ab2a1fe5c04c6ef99fb38d06e42779d"
+PLIK = Path(__file__).with_name("historia.json")
+ADRES = "https://api.open-meteo.com/v1/forecast?" + urlencode({
+    "latitude": 50.2008,
+    "longitude": 21.8739,
+    "daily": "temperature_2m_min,temperature_2m_max,precipitation_sum,wind_gusts_10m_max",
+    "wind_speed_unit": "ms",
+    "timezone": "Europe/Warsaw",
+    "past_days": 92,
+    "forecast_days": 1,
+})
 
-MIASTA = ["Białystok","Bydgoszcz","Gdańsk","Gorzów Wlkp.","Katowice","Kielce","Kraków","Lublin","Łódź","Olsztyn","Opole","Poznań","Rzeszów","Szczecin","Toruń","Warszawa","Wrocław","Zielona Góra"]
 
-def get_moon_phase():
-    diff = datetime.now() - datetime(2000, 1, 6, 18, 14)
-    lunation = (diff.total_seconds() / 86400 % 29.53) / 29.53
-    if lunation < 0.06 or lunation > 0.94: return "Nów"
-    if lunation < 0.25: return "Przybywający sierpień"
-    if lunation < 0.35: return "Pierwsza kwadra"
-    if lunation < 0.50: return "Przybywający wypukły"
-    if lunation < 0.56: return "Pełnia"
-    return "Ubywający"
+def pobierz(proby=3):
+    for proba in range(1, proby + 1):
+        try:
+            with urlopen(ADRES, timeout=30) as odp:
+                return json.load(odp)
+        except OSError as blad:
+            print(f"Próba {proba}/{proby} nieudana: {blad}")
+            if proba == proby:
+                raise
+            time.sleep(10 * proba)
 
-def get_season():
-    m = datetime.now().month
-    if m in [12, 1, 2]: return "zima"
-    if m in [3, 4, 5]: return "wiosna"
-    if m in [6, 7, 8]: return "lato"
-    return "jesien"
 
-while True:
-    try:
-        # Pogoda główna
-        p = requests.get(f"http://api.openweathermap.org/data/2.5/weather?q=Widełka,PL&appid={API_KEY}&units=metric&lang=pl").json()
-        
-        # Miasta wojewódzkie (uproszczone dla szybkości)
-        woj_dane = []
-        for m in MIASTA:
-            try:
-                r = requests.get(f"http://api.openweathermap.org/data/2.5/weather?q={m},PL&appid={API_KEY}&units=metric").json()
-                woj_dane.append({"city": m, "temp": round(r['main']['temp'])})
-            except: continue
+def uzupelnij(historia, dane):
+    """Dodaje brakujące dni. Ostatni dzień w odpowiedzi to dziś, więc go pomija."""
+    d = dane["daily"]
+    dni = zip(d["time"], d["temperature_2m_min"], d["temperature_2m_max"],
+              d["precipitation_sum"], d["wind_gusts_10m_max"])
+    nowe = 0
+    for data, tmin, tmax, opady, porywy in list(dni)[:-1]:
+        if data in historia or tmin is None or tmax is None:
+            continue
+        historia[data] = {"min": tmin, "max": tmax, "opady": opady, "porywy": porywy}
+        nowe += 1
+    return nowe
 
-        wynik = {
-            "main": p['main'],
-            "weather": p['weather'],
-            "wind": p['wind'],
-            "sys": p['sys'],
-            "is_day": p['sys']['sunrise'] < time.time() < p['sys']['sunset'],
-            "moon": get_moon_phase(),
-            "season": get_season(),
-            "woj": woj_dane
-        }
-        
-        with open('wynik_pogoda.json', 'w', encoding='utf-8') as f:
-            json.dump(wynik, f, indent=2, ensure_ascii=False)
-            
-        # Git Push
-        repo = Repo(PATH_OF_GIT_REPO)
-        repo.index.add(['wynik_pogoda.json'])
-        repo.index.commit("Aktualizacja stacji")
-        repo.remote().push()
-        print("✅ Dane wysłane")
-    except Exception as e:
-        print(f"❌ Błąd: {e}")
-    time.sleep(600)
+
+def main():
+    historia = json.loads(PLIK.read_text(encoding="utf-8")) if PLIK.exists() else {}
+    nowe = uzupelnij(historia, pobierz())
+    wiersze = [f"  {json.dumps(k)}: {json.dumps(historia[k])}" for k in sorted(historia)]
+    PLIK.write_text("{\n" + ",\n".join(wiersze) + "\n}\n", encoding="utf-8")
+    print(f"Dodano dni: {nowe}, razem w archiwum: {len(historia)}")
+
+
+if __name__ == "__main__":
+    main()

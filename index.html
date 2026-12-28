@@ -3,39 +3,81 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Aktualna pogoda, prognoza i jakość powietrza w Widełce">
+    <meta name="theme-color" content="#0f172a">
     <title>Stacja Widełka</title>
+    <link rel="icon" href="icon-192.png">
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
 </head>
 <body>
-    <div class="card" id="main-card">
-        <div id="clock" class="clock">00:00:00</div>
+<main>
+    <section class="card" id="main-card">
+        <div id="clock" class="clock">--:--:--</div>
         <div id="day-of-week" class="date-box">--</div>
+        <div id="imieniny" class="imieniny"></div>
+        <div id="swieto" class="swieto"></div>
 
-        <div id="weather-icon" class="weather-icon">☀️</div>
-        <div class="location">Widełka</div>
-        
+        <div id="weather-icon" class="weather-icon" aria-hidden="true">⏳</div>
+        <h1 class="location">Widełka</h1>
         <div class="temp"><span id="temp-akt">--</span>°C</div>
         <div id="pogoda-opis" class="desc">Ładowanie...</div>
+        <div id="odczuwalna" class="feels"></div>
 
-        <div id="weather-alert" class="alert-box" style="display: none;">
-            ⚠️ Uwaga: Ryzyko gołoledzi!
-        </div>
+        <div id="alerty"></div>
 
         <div class="info-grid">
             <div id="sun-info">🌅 --:-- | 🌇 --:--</div>
-            <div id="wind-info">💨 -- m/s</div>
+            <div id="wind-info">💨 Wiatr: --</div>
+            <div id="hum-info">💧 Wilgotność: --</div>
+            <div id="press-info">🧭 Ciśnienie: --</div>
             <div id="moon-info">🌙 --</div>
         </div>
+        <div id="aktualizacja" class="stopka" role="status"></div>
+    </section>
 
-        <div class="air-card">
-            <div class="air-label">Jakość powietrza</div>
+    <section class="card">
+        <h2>Jakość powietrza</h2>
+        <div class="air-card" id="air-card">
             <div id="air-status" class="air-val">--</div>
-            <div class="air-pm">PM2.5: <span id="pm25-val">--</span> µg/m³</div>
+            <div class="air-pm">PM2.5: <span id="pm25-val">--</span> µg/m³ · PM10: <span id="pm10-val">--</span> µg/m³</div>
         </div>
+    </section>
 
-        <div id="imieniny" class="imieniny"></div>
-    </div>
-    <script src="script.js"></script>
+    <section class="card">
+        <h2>Najbliższe 24 godziny</h2>
+        <div id="godziny" class="godziny" tabindex="0" aria-label="Prognoza godzinowa, przewijana w poziomie"></div>
+    </section>
+
+    <section class="card">
+        <h2>Prognoza na 7 dni</h2>
+        <table class="tabela"><thead><tr><th>Dzień</th><th><span class="ukryte">Pogoda</span></th><th>Opady</th><th>Min</th><th>Maks</th></tr></thead><tbody id="dni"></tbody></table>
+    </section>
+
+    <section class="card">
+        <h2>Temperatura (°C)</h2>
+        <div class="przelacznik">
+            <button type="button" data-zakres="48h" aria-pressed="true">Doba wstecz i w przód</button>
+            <button type="button" data-zakres="30d" aria-pressed="false">Ostatnie 30 dni</button>
+        </div>
+        <div id="legenda" class="legenda"></div>
+        <div id="wykres" class="wykres"></div>
+        <details><summary>Pokaż dane w tabeli</summary><div class="przewijana"><table class="tabela" id="wykres-tabela"></table></div></details>
+    </section>
+
+    <section class="card" id="rekordy-karta" hidden>
+        <h2>Rekordy z archiwum</h2>
+        <div id="rekordy" class="info-grid"></div>
+        <div id="rekordy-od" class="stopka"></div>
+    </section>
+
+    <section class="card">
+        <h2>Miasta wojewódzkie</h2>
+        <div id="miasta" class="miasta"></div>
+    </section>
+
+    <footer>Dane pogodowe: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Wartości pochodzą z modeli pogodowych, nie z czujnika.</footer>
+</main>
+<script src="script.js"></script>
 </body>
 </html>

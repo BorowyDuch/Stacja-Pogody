@@ -42,6 +42,9 @@ const calk = v => jest(v) ? String(Math.round(v) || 0).replace("-", "−") : "--
 const dzies = v => jest(v) ? (Math.round(v * 10) / 10 || 0).toLocaleString("pl-PL").replace("-", "−") : "--";
 const format = (ms, opcje) => new Intl.DateTimeFormat("pl-PL", { timeZone: STREFA, ...opcje }).format(ms);
 const godzina = s => format(s * 1000, { hour: "2-digit", minute: "2-digit" });
+// API liczy północ każdego dnia jednym przesunięciem, więc po zmianie czasu wypada ona o 23:00 dnia poprzedniego.
+// Południe zawsze trafia we właściwą datę.
+const poludnie = s => (s + 12 * 3600) * 1000;
 const dataISO = ms => new Intl.DateTimeFormat("en-CA", { timeZone: STREFA, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
 
 async function pobierz(url, signal) {
@@ -79,6 +82,23 @@ const ikonaKodu = (kod, dzien) => {
     if (!k) return "❔";
     return dzien || !k[2] ? k[1] : k[2];
 };
+
+// --- TŁO STRONY ---
+// Kolory dla każdego rodzaju pogody są w style.css.
+function rodzajPogody(kod) {
+    if (!KODY[kod]) return "";
+    if (kod <= 1) return "pogodnie";
+    if (kod <= 3) return "chmury";
+    if (kod <= 48) return "mgla";
+    if (kod >= 95) return "burza";
+    if ((kod >= 71 && kod <= 77) || kod === 85 || kod === 86) return "snieg";
+    return "deszcz";
+}
+
+function ustawTlo(kod, dzien) {
+    document.body.dataset.pogoda = rodzajPogody(kod);
+    document.body.dataset.pora = dzien ? "dzien" : "noc";
+}
 
 // --- ZEGAR, IMIENINY, ŚWIĘTA, KSIĘŻYC ---
 let imieniny = null, swieta = null, pokazanyDzien = "";
@@ -144,7 +164,7 @@ function policzAlerty(d) {
 const KIERUNKI = ["północny", "północno-wschodni", "wschodni", "południowo-wschodni", "południowy", "południowo-zachodni", "zachodni", "północno-zachodni"];
 let pogoda = null, zakres = "48h", bladPogody = false;
 
-const indeksDzis = d => Math.max(0, d.time.findIndex(t => dataISO(t * 1000) === dataISO(Date.now())));
+const indeksDzis = d => Math.max(0, d.time.findIndex(t => dataISO(poludnie(t)) === dataISO(Date.now())));
 
 // Wiersze tabeli z prognozą na 7 dni, wspólne dla Widełki i wyszukanej miejscowości.
 function wierszeDni(d) {
@@ -154,8 +174,8 @@ function wierszeDni(d) {
         const ikona = nowy("td", "ikona", ikonaKodu(d.weather_code[i], true));
         ikona.title = opisKodu(d.weather_code[i]);
         ikona.setAttribute("aria-label", ikona.title);
-        const dzien = dataISO(t * 1000) === dataISO(Date.now()) ? "Dziś"
-            : format(t * 1000, { weekday: "short", day: "numeric", month: "numeric" });
+        const dzien = dataISO(poludnie(t)) === dataISO(Date.now()) ? "Dziś"
+            : format(poludnie(t), { weekday: "short", day: "numeric", month: "numeric" });
         w.append(nowy("td", "", dzien), ikona, nowy("td", "przyg", dzies(d.precipitation_sum[i]) + " mm"),
             nowy("td", "przyg", calk(d.temperature_2m_min[i]) + "°"), nowy("td", "mocne", calk(d.temperature_2m_max[i]) + "°"));
         return w;
@@ -169,6 +189,7 @@ function rysujPogode() {
     ustaw("temp-akt", calk(c.temperature_2m));
     ustaw("pogoda-opis", opisKodu(c.weather_code));
     ustaw("weather-icon", ikonaKodu(c.weather_code, c.is_day));
+    ustawTlo(c.weather_code, c.is_day);
     ustaw("odczuwalna", `Odczuwalna ${calk(c.apparent_temperature)}°C`);
     ustaw("sun-info", `🌅 ${godzina(d.sunrise[dzis])} | 🌇 ${godzina(d.sunset[dzis])}`);
     ustaw("wind-info", `💨 Wiatr: ${dzies(c.wind_speed_10m)} m/s, ${KIERUNKI[Math.round(c.wind_direction_10m / 45) % 8]}, porywy ${dzies(c.wind_gusts_10m)} m/s`);
@@ -226,7 +247,7 @@ const PROGI = [[20, "Dobra", "#4ade80"], [40, "Zadowalająca", "#a3e635"], [60, 
 function rysujPowietrze({ current: c }) {
     const prog = jest(c.european_aqi) && PROGI.find(p => c.european_aqi <= p[0]);
     ustaw("air-status", prog ? `${prog[1]} (indeks ${calk(c.european_aqi)})` : "Brak danych");
-    if (prog) el("air-card").style.borderLeftColor = prog[2];
+    el("air-card").style.borderLeftColor = prog ? prog[2] : "";
     ustaw("pm25-val", calk(c.pm2_5));
     ustaw("pm10-val", calk(c.pm10));
 }
@@ -433,8 +454,8 @@ function daneWykresu() {
         };
     }
     const dzis = dataISO(Date.now());
-    const idx = d.time.map((t, i) => i).filter(i => dataISO(d.time[i] * 1000) < dzis);
-    const dzien = t => format(t * 1000, { day: "numeric", month: "numeric" });
+    const idx = d.time.map((t, i) => i).filter(i => dataISO(poludnie(d.time[i])) < dzis);
+    const dzien = t => format(poludnie(t), { day: "numeric", month: "numeric" });
     return {
         czas: idx.map(i => d.time[i]),
         serie: [{ nazwa: "Maksimum", kolor: "#d95926", w: idx.map(i => d.temperature_2m_max[i]) },
@@ -449,7 +470,12 @@ function rysujWykres() {
     const pudlo = el("wykres"), W = Math.max(240, pudlo.clientWidth), H = 200;
     const L = 34, P = 12, G = 12, D = 24;
     const wszystkie = serie.flatMap(s => s.w).filter(jest);
-    if (czas.length < 2 || !wszystkie.length) { pudlo.replaceChildren(nowy("p", "przyg", "Brak danych do wykresu")); return; }
+    if (czas.length < 2 || !wszystkie.length) {
+        pudlo.replaceChildren(nowy("p", "przyg", "Brak danych do wykresu"));
+        el("legenda").replaceChildren();
+        el("wykres-tabela").replaceChildren();
+        return;
+    }
 
     const rozpietosc = Math.max(...wszystkie) - Math.min(...wszystkie);
     const krok = [1, 2, 5, 10, 20].find(k => rozpietosc / k <= 5) || 20;

@@ -37,6 +37,25 @@
     </section>
 
     <section class="card">
+        <h2>Pogoda w innej miejscowości</h2>
+        <form id="szukaj-form" class="szukaj" role="search">
+            <label for="szukaj" class="ukryte">Nazwa wsi lub miasta</label>
+            <input type="search" id="szukaj" placeholder="Wpisz wieś lub miasto" autocomplete="off" maxlength="80">
+            <button type="submit">Szukaj</button>
+        </form>
+        <div id="szukaj-info" class="stopka" role="status">Szuka w całej Polsce, także w najmniejszych wsiach.</div>
+        <div id="szukaj-wyniki" class="wyniki"></div>
+        <div id="miejsce" class="miejsce" hidden>
+            <div class="miejsce-glowa">
+                <div><h3 id="miejsce-nazwa"></h3><div id="miejsce-opis" class="przyg"></div></div>
+                <button type="button" id="miejsce-zamknij" aria-label="Zamknij pogodę dla tej miejscowości">✕</button>
+            </div>
+            <div id="miejsce-dane"></div>
+            <div id="miejsce-stan" class="stopka" role="status"></div>
+        </div>
+    </section>
+
+    <section class="card">
         <h2>Jakość powietrza</h2>
         <div class="air-card" id="air-card">
             <div id="air-status" class="air-val">--</div>
@@ -76,7 +95,7 @@
         <div id="miasta" class="miasta"></div>
     </section>
 
-    <footer>Dane pogodowe: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Wartości pochodzą z modeli pogodowych, nie z czujnika.</footer>
+    <footer>Dane pogodowe: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Wyszukiwarka miejscowości: Open-Meteo i <a href="https://www.geoportal.gov.pl/">GUGiK</a>. Wartości pochodzą z modeli pogodowych, nie z czujnika.</footer>
 </main>
 <script src="script.js"></script>
 </body>
